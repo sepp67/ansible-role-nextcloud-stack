@@ -1,0 +1,43 @@
+---
+- name: Stop nextcloud role when disabled
+  ansible.builtin.meta: end_play
+  when: not nextcloud_enabled | bool
+
+- name: Ensure Nextcloud directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ nextcloud_base_dir }}"
+    - "{{ nextcloud_postgres_data_dir }}"
+    - "{{ nextcloud_nextcloud_data_dir }}"
+    - "{{ nextcloud_redis_data_dir }}"
+
+- name: Deploy Nextcloud env file
+  ansible.builtin.template:
+    src: nextcloud.env.j2
+    dest: "{{ nextcloud_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart nextcloud stack
+
+- name: Deploy Nextcloud compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ nextcloud_compose_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nextcloud stack
+
+- name: Start Nextcloud stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ nextcloud_base_dir }}"
+    files:
+      - compose.yml
+    state: present
+    pull: always

@@ -1,0 +1,9 @@
+---
+galaxy_info:
+  role_name: nextcloud_stack
+  author: sebastien
+  description: Deploy Nextcloud with PostgreSQL, Redis and cron using Docker Compose.
+  license: MIT
+  min_ansible_version: "2.14"
+
+dependencies: []

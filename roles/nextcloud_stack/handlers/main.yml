@@ -1,0 +1,7 @@
+---
+- name: Restart nextcloud stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ nextcloud_base_dir }}"
+    files:
+      - compose.yml
+    state: restarted

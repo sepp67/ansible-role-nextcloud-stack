@@ -1,0 +1,63 @@
+---
+services:
+  db:
+    image: "{{ nextcloud_postgres_image }}"
+    container_name: "{{ nextcloud_db_container_name }}"
+    restart: "{{ nextcloud_restart_policy }}"
+    env_file:
+      - "{{ nextcloud_env_file }}"
+    volumes:
+      - "{{ nextcloud_postgres_data_dir }}:/var/lib/postgresql/data"
+    networks:
+      - nextcloud
+
+  redis:
+    image: "{{ nextcloud_redis_image }}"
+    container_name: "{{ nextcloud_redis_container_name }}"
+    restart: "{{ nextcloud_restart_policy }}"
+    command: redis-server --appendonly yes
+    volumes:
+      - "{{ nextcloud_redis_data_dir }}:/data"
+    networks:
+      - nextcloud
+
+  app:
+    image: "{{ nextcloud_app_image }}"
+    container_name: "{{ nextcloud_container_name }}"
+    restart: "{{ nextcloud_restart_policy }}"
+    depends_on:
+      - db
+      - redis
+    env_file:
+      - "{{ nextcloud_env_file }}"
+    environment:
+      POSTGRES_HOST: db
+      REDIS_HOST: redis
+    ports:
+      - "{{ nextcloud_bind_ip }}:{{ nextcloud_http_port }}:80"
+    volumes:
+      - "{{ nextcloud_nextcloud_data_dir }}:/var/www/html"
+    networks:
+      - nextcloud
+
+  cron:
+    image: "{{ nextcloud_app_image }}"
+    container_name: "{{ nextcloud_cron_container_name }}"
+    restart: "{{ nextcloud_restart_policy }}"
+    depends_on:
+      - db
+      - redis
+    env_file:
+      - "{{ nextcloud_env_file }}"
+    environment:
+      POSTGRES_HOST: db
+      REDIS_HOST: redis
+    volumes:
+      - "{{ nextcloud_nextcloud_data_dir }}:/var/www/html"
+    entrypoint: /cron.sh
+    networks:
+      - nextcloud
+
+networks:
+  nextcloud:
+    name: "{{ nextcloud_project_name }}_network"
